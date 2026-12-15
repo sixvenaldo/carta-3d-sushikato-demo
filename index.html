@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carta 3D Sushikato demo</title>
+<meta name="claude:search" content="Demo de carta digital para un local de sushi, pensada para abrirse desde un código QR en el celular. Cada roll se ve en 3D, se puede girar con el dedo y ver en la mesa con realidad aumentada, junto a su precio, descripción, ingredientes, alérgenos y un botón para pedir. Estilo oscuro de barra de sushi con acentos color salmón.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121110;--panel:#1c1a18;--line:#2e2a27;--ink:#f4efe6;--mute:#b3aaa0;--acc:#f2794b;--acc2:#ffb21c;--nori:#26302a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3,.brand{font-family:"Zen Kaku Gothic New",Inter,sans-serif}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(18,17,16,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{font-weight:900;font-size:22px;letter-spacing:.01em;line-height:1}
+.brand span{color:var(--acc)}
+.where{font-size:13px;color:var(--mute);line-height:1.2}
+.open{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#7bc47f}
+
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;padding:24px 16px}.stage{border-radius:24px}}
+
+.stage{position:relative;height:min(52vh,520px);min-height:320px;background:radial-gradient(120% 90% at 50% 35%,#3a302a 0%,#201b18 55%,#121110 100%);overflow:hidden}
+model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:transparent}
+.hint{position:absolute;left:16px;bottom:14px;font-size:13px;color:var(--mute);pointer-events:none;display:flex;gap:8px;align-items:center}
+.hint svg{flex:none}
+.ar{position:absolute;right:14px;bottom:12px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:#121110;font-weight:600;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.load{position:absolute;left:0;top:0;height:3px;background:var(--acc);width:0;transition:width .2s}
+.tag3d{position:absolute;left:16px;top:14px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--ink)}
+
+.info{padding:20px 16px 8px}
+.cat{font-size:13px;color:var(--acc);font-weight:600}
+.row1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 6px}
+h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0;font-weight:900}
+.price{margin-left:auto;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:700;font-size:26px;white-space:nowrap}
+.meta{color:var(--mute);font-size:14px;margin:0 0 12px}
+.desc{margin:0 0 18px;max-width:60ch;font-size:17px}
+h3{font-size:15px;margin:18px 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chips li{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.sw{width:14px;height:14px;border-radius:50%;flex:none}
+.alg li{background:transparent;border-color:#5a4030;color:#ffd9c4;padding-left:12px}
+.alg li.spicy{border-color:#7a2f1c;color:#ffb69c}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 16px 16px;scrollbar-width:none;scroll-padding-inline:16px}
+.strip::-webkit-scrollbar{display:none}
+.card{flex:0 0 min(72%,260px);scroll-snap-align:start;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:10px 12px 12px;display:grid;gap:2px}
+.card img{width:100%;aspect-ratio:16/9;object-fit:contain;margin-bottom:4px}
+.card b{font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px}
+.card span{color:var(--mute);font-size:14px}
+.card[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sec{padding:8px 16px 0;display:flex;align-items:baseline;justify-content:space-between}
+.sec h2{font-size:22px;margin:16px 0 4px}
+.sec small{color:var(--mute);font-size:13px}
+
+.menu{list-style:none;margin:0;padding:0 16px}
+.menu li{border-top:1px solid var(--line)}
+.menu button{width:100%;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;background:none;border:0;text-align:left}
+.menu img{width:96px;height:64px;object-fit:contain}
+.menu b{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:18px}
+.menu em{display:block;font-style:normal;color:var(--mute);font-size:14px;line-height:1.35}
+.menu .p{font-weight:600}
+.soon b{color:var(--mute)}
+.soon .p{font-size:12px;color:var(--mute);font-weight:500}
+
+.order{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(18,17,16,.95) 30%)}
+.order a{display:flex;justify-content:center;align-items:center;gap:10px;max-width:520px;margin:0 auto;min-height:54px;border-radius:16px;background:var(--acc);color:#1a0d06;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 10px 30px rgba(242,121,75,.3)}
+.order a span{font-weight:500;opacity:.8}
+
+footer{padding:28px 16px 24px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:24px}
+footer p{margin:0 0 6px}
+footer strong{color:var(--ink)}
+.demo{display:inline-block;margin-top:10px;padding:6px 10px;border-radius:8px;background:#2a2420;color:#e8c9a8;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">Sushi<span>kato</span></div>
+    <div class="where">Maipú · carta digital</div>
+  </div>
+  <div class="open">13:30 a 22:30</div>
+</header>
+
+<main class="wrap">
+  <section class="top">
+    <div class="stage" id="stage">
+      <div class="load" id="load"></div>
+      <span class="tag3d">3D · gira con el dedo</span>
+      <model-viewer id="mv" alt="Plato en 3D" camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="14deg" camera-orbit="20deg 62deg 92%" min-camera-orbit="auto 15deg auto" max-camera-orbit="auto 85deg auto" interaction-prompt="none" shadow-intensity="1.3" shadow-softness=".8" exposure="1.08" environment-image="neutral" ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed">
+        <button slot="ar-button" class="ar" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>
+          Ver en mi mesa
+        </button>
+      </model-viewer>
+      <div class="hint" id="hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Arrastra para girar, pellizca para acercar</div>
+    </div>
+
+    <div class="info" aria-live="polite">
+      <div class="cat" id="cat"></div>
+      <div class="row1"><h1 id="name"></h1><div class="price" id="price"></div></div>
+      <p class="meta" id="meta"></p>
+      <p class="desc" id="desc"></p>
+      <h3>Lleva</h3>
+      <ul class="chips" id="ing"></ul>
+      <h3>Alérgenos</h3>
+      <ul class="chips alg" id="alg"></ul>
+      <p class="note">Precios, ingredientes y modelos 3D de ejemplo para esta prueba.</p>
+    </div>
+  </section>
+
+  <div class="sec"><h2>Destacados en 3D</h2><small>Toca para ver</small></div>
+  <div class="strip" id="strip"></div>
+
+  <div class="sec"><h2>La carta</h2><small>Rolls</small></div>
+  <ul class="menu" id="menu"></ul>
+</main>
+
+<footer class="wrap">
+  <p><strong>Sushikato</strong> · El Olimpo 603, Maipú</p>
+  <p>Todos los días de 13:30 a 22:30</p>
+  <span class="demo">Demo privada. Los rolls en 3D son modelos de muestra hasta grabar los platos reales.</span>
+</footer>
+
+<div class="order"><a id="order" href="https://menu.fu.do/sushikatomaipu" target="_blank" rel="noopener">Pedir <span id="oname"></span></a></div>
+
+<script src="vendor/model-viewer.min.js"></script>
+<script>
+{
+const C={salmon:'#f2794b',queso:'#fbf6ea',palta:'#8fb24a',arroz:'#f4f1e8',sesamo:'#e9d9b0',kani:'#f05a4a',mango:'#ffb21c',spicy:'#ef5a28',panko:'#c98a3a',teri:'#5a2d16',nori:'#26302a',ceb:'#d9e8b8'};
+const dishes=[
+ {id:'kato',name:'Kato',cat:'Combina tu roll · clásico de la casa',price:6990,pieces:8,glb:'models/kato.glb',img:'img/kato.webp',
+  desc:'El roll de la casa: salmón, queso crema y palta, envuelto en arroz con sésamo y cubierto con láminas de salmón fresco.',
+  ing:[['Salmón','salmon'],['Queso crema','queso'],['Palta','palta'],['Arroz','arroz'],['Sésamo','sesamo'],['Nori','nori']],
+  alg:['Pescado','Lácteos','Sésamo','Soya']},
+ {id:'mango-spicy',name:'Mango Spicy',cat:'Rolls premium',price:7990,pieces:8,glb:'models/mango.glb',img:'img/mango.webp',
+  desc:'Kanikama, queso crema y palta, cubierto con láminas de mango y puntos de salsa spicy. Dulce, cremoso y con un toque picante.',
+  ing:[['Mango','mango'],['Kanikama','kani'],['Queso crema','queso'],['Palta','palta'],['Salsa spicy','spicy'],['Nori','nori']],
+  alg:['Pescado','Crustáceos','Huevo','Lácteos'],spicy:true},
+ {id:'crispy',name:'Crispy Roll',cat:'Combina tu roll · frito',price:6490,pieces:8,glb:'models/crispy.glb',img:'img/crispy.webp',
+  desc:'Salmón, queso crema y palta, apanado en panko y frito al momento. Crujiente por fuera, con salsa teriyaki por encima.',
+  ing:[['Salmón','salmon'],['Queso crema','queso'],['Palta','palta'],['Panko','panko'],['Teriyaki','teri'],['Nori','nori']],
+  alg:['Pescado','Gluten','Huevo','Lácteos','Soya']}
+];
+const soon=[['Tori-Kato','Rolls premium'],['Otaru','Rolls premium'],['Tori-Tropical','Rolls premium'],['Nakatsu','Rolls premium'],['Sutoru-Mango','Rolls premium']];
+const $=id=>document.getElementById(id);
+const clp=n=>'$'+n.toLocaleString('es-CL');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mv=$('mv');
+
+$('strip').innerHTML=dishes.map(d=>`<button class="card" type="button" data-id="${d.id}" aria-pressed="false"><img src="${d.img}" alt=""><b>${esc(d.name)}</b><span>${clp(d.price)} · ${d.pieces} piezas</span></button>`).join('');
+$('menu').innerHTML=dishes.map(d=>`<li><button type="button" data-id="${d.id}"><img src="${d.img}" alt=""><span><b>${esc(d.name)}</b><em>${esc(d.desc.split('.')[0])}.</em></span><span class="p">${clp(d.price)}</span></button></li>`).join('')
+ +soon.map(s=>`<li class="soon"><button type="button" disabled><span></span><span><b>${esc(s[0])}</b><em>${esc(s[1])}</em></span><span class="p">3D pronto</span></button></li>`).join('');
+
+function show(id,scroll){
+  const d=dishes.find(x=>x.id===id)||dishes[0];
+  if(mv.getAttribute('src')!==d.glb){mv.setAttribute('src',d.glb);mv.setAttribute('alt','Roll '+d.name+' en 3D');}
+  $('cat').textContent=d.cat;$('name').textContent=d.name;$('price').textContent=clp(d.price);
+  $('meta').textContent=d.pieces+' piezas';
+  $('desc').textContent=d.desc;
+  $('ing').innerHTML=d.ing.map(([n,c])=>`<li><i class="sw" style="background:${C[c]}"></i>${esc(n)}</li>`).join('');
+  $('alg').innerHTML=d.alg.map(a=>`<li>${esc(a)}</li>`).join('')+(d.spicy?'<li class="spicy">Picante</li>':'');
+  $('oname').textContent=d.name+' · '+clp(d.price);
+  document.querySelectorAll('.card').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===d.id));
+  if(location.hash.slice(1)!==d.id) history.replaceState(null,'','#'+d.id);
+  if(scroll) window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-id]'); if(!b) return;
+  show(b.dataset.id,!!b.closest('.menu'));
+});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+mv.addEventListener('progress',e=>{const p=e.detail.totalProgress;$('load').style.width=(p*100)+'%';$('load').style.opacity=p>=1?0:1;});
+mv.addEventListener('camera-change',e=>{if(e.detail.source==='user')$('hint').style.opacity=0;});
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
